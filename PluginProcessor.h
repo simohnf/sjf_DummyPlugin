@@ -57,14 +57,17 @@ private:
     sjf::helpers::BypassWrapper<sjf::plugin_processor_config::Config::Processor, sjf::helpers::bypass_wrapper_config::Bypass> processor;
     std::unique_ptr<sjf::helpers::ParameterFactory::GroupMetadata> groupMetaData{nullptr};
     juce::AudioProcessorValueTreeState params;
-    juce::dsp::ProcessSpec processSpec{};
+    juce::dsp::ProcessSpec processSpec{44100, 32, 2};
+
+    // checked by async callbacks, which may run after this object has been destroyed
+    std::shared_ptr<int> guard = std::make_shared<int>(42);
 
     using Callback = std::function<void()>;
-    sjf::helpers::AsyncCallbackInvoker<Callback> asyncLatencyUpdater{[this]() {
-        lastLatency = processor.getLatencySamples();
-        setLatencySamples(lastLatency);
+    sjf::helpers::AsyncCallbackInvoker<Callback> asyncLatencyUpdater{[this, safeThis = std::weak_ptr(guard)]() {
+        if (!safeThis.expired())
+            setLatencySamples(lastLatency);
     }};
-    int lastLatency{};
+    std::atomic<int> lastLatency{};
 
     juce::AudioProcessorParameter* bypassParameter{nullptr};
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (AudioPluginAudioProcessor)

@@ -41,7 +41,7 @@ AudioPluginAudioProcessor::AudioPluginAudioProcessor()
         jassert(params_.size() >= 1);
         for (auto param : params_)
         {
-            if (auto ranged = dynamic_cast<RangedAudioParameter*>(param); ranged->getParameterID().contains("Bypass"))
+            if (auto ranged = dynamic_cast<RangedAudioParameter*>(param); ranged->getParameterID().contains(sjf::helpers::bypass_wrapper::strings::bypass))
                 return param;
         }
         jassertfalse;
@@ -56,7 +56,7 @@ AudioPluginAudioProcessor::~AudioPluginAudioProcessor()
 //==============================================================================
 const juce::String AudioPluginAudioProcessor::getName() const
 {
-    return JucePlugin_Name;
+    return sjf::helpers::plugin::strings::name;
 }
 
 bool AudioPluginAudioProcessor::acceptsMidi() const
@@ -169,12 +169,14 @@ void AudioPluginAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer,
         }
     }
 
-    if ( lastLatency != processor.getLatencySamples())
-        asyncLatencyUpdater.triggerUpdate();
-
     juce::dsp::AudioBlock<float> block(buffer);
     juce::dsp::ProcessContextReplacing<float> context(block);
     processor.process(context);
+
+    // after processing, as the processor may have changed its latency
+    const auto latency = processor.getLatencySamples();
+    if (lastLatency.exchange(latency) != latency)
+        asyncLatencyUpdater.triggerUpdate();
 }
 
 void AudioPluginAudioProcessor::processBlockBypassed(AudioBuffer<float> &/*buffer*/,
@@ -232,12 +234,12 @@ void AudioPluginAudioProcessor::setStateInformation (const void* data, int sizeI
                 {
                     auto paramID = rangedParam->getParameterID();
 
-                    juce::ValueTree paramNode = loadedTree.getChildWithProperty("id", paramID);
+                    juce::ValueTree paramNode = loadedTree.getChildWithProperty(sjf::helpers::preset_manager::ids::idId, paramID);
 
-                    if (paramNode.isValid() && paramNode.hasProperty("value"))
+                    if (paramNode.isValid() && paramNode.hasProperty(sjf::helpers::preset_manager::ids::value))
                     {
-                        auto v =  paramNode.getProperty("value").toString();
-                        auto unnormalizedValue = static_cast<float>(paramNode.getProperty("value"));
+                        auto v =  paramNode.getProperty(sjf::helpers::preset_manager::ids::value).toString();
+                        auto unnormalizedValue = static_cast<float>(paramNode.getProperty(sjf::helpers::preset_manager::ids::value));
                         auto normalizedValue = rangedParam->getNormalisableRange().convertTo0to1(unnormalizedValue);
 
                         rangedParam->setValueNotifyingHost(normalizedValue);
@@ -248,11 +250,14 @@ void AudioPluginAudioProcessor::setStateInformation (const void* data, int sizeI
                 }
             }
 
-            MessageManager::callAsync([loadedTree, this]() {
+            MessageManager::callAsync([loadedTree, this, safeThis = std::weak_ptr(guard)]() {
+                if (safeThis.expired())
+                    return;
+
                 for (int i = 0; i < loadedTree.getNumChildren(); ++i)
                 {
                     auto loadedChild = loadedTree.getChild(i);
-                    if (!loadedChild.hasType("PARAM"))
+                    if (!loadedChild.hasType(sjf::helpers::preset_manager::ids::param))
                         params.state.getOrCreateChildWithName(loadedChild.getType(), nullptr).copyPropertiesAndChildrenFrom(loadedChild, nullptr);
                 }
             });
@@ -262,17 +267,17 @@ void AudioPluginAudioProcessor::setStateInformation (const void* data, int sizeI
 
 void AudioPluginAudioProcessor::numBusesChanged()
 {
-    callPrepare();
+    // callPrepare();
 }
 
 void AudioPluginAudioProcessor::numChannelsChanged()
 {
-    callPrepare();
+    // callPrepare();
 }
 
 void AudioPluginAudioProcessor::processorLayoutsChanged()
 {
-    callPrepare();
+    // callPrepare();
 }
 
 
