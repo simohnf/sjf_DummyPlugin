@@ -169,6 +169,8 @@ void AudioPluginAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer,
         }
     }
 
+    sjf::optional_calls::pushMidiBuffer(processor, midiMessages);
+
     juce::dsp::AudioBlock<float> block(buffer);
     juce::dsp::ProcessContextReplacing<float> context(block);
     processor.process(context);
