@@ -110,9 +110,11 @@ namespace sjf::plugin_processor_config
         using ModChain = sjf::dsp::modulation::ModulationSystem<ModLFO, ModLFO, ModLFO, ModLFO, ModLFO>;
 
         // Simply change this alias target to swap out the active core engine
-        using Processor = sjf::helpers::ChunkedWrapper  < sjf::helpers::ProcessorSequence<ModChain, Gain, Seq, Limit, Gain> >;
+        using UnwrappedProcessor = sjf::helpers::ChunkedWrapper  < sjf::helpers::ProcessorSequence<ModChain, Gain, Seq, Limit, Gain> >;
 
-        template<typename Processor>
+        // what the plugin runs: the BypassWrapper adds the plugin's Bypass parameter
+        using Processor = sjf::helpers::BypassWrapper<UnwrappedProcessor, Bypass>;
+
         static juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout(Processor& processor, std::unique_ptr<sjf::helpers::ParameterFactory::GroupMetadata>& groupMetadata) {
             juce::AudioProcessorValueTreeState::ParameterLayout layout;
 
@@ -162,10 +164,11 @@ namespace sjf::plugin_processor_config
             return layout;
         }
 
-        static juce::AudioProcessorEditor* getEditor(juce::AudioProcessorValueTreeState& apvts, juce::AudioProcessor& processor, const helpers::ParameterFactory::GroupMetadata& metaData, UndoManager* undoManager, ModChain& modChain)
+        static juce::AudioProcessorEditor* getEditor(juce::AudioProcessorValueTreeState& apvts, juce::AudioProcessor& plugin, const helpers::ParameterFactory::GroupMetadata& metaData, UndoManager* undoManager, Processor& processor)
         {
+            ModChain& modChain = processor.getProcessor().getProcessor().get<0>();
 
-            return new sjf::gui::modulation::GenericEditorWithModulation(apvts, processor, metaData, modChain, undoManager);
+            return new sjf::gui::modulation::GenericEditorWithModulation(apvts, plugin, metaData, modChain, undoManager);
         }
     };
 

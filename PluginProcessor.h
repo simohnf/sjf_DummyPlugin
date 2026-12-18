@@ -54,7 +54,7 @@ private:
     void callPrepare();
     //==============================================================================
     UndoManager undoManager;
-    sjf::helpers::BypassWrapper<sjf::plugin_processor_config::Config::Processor, sjf::helpers::bypass_wrapper_config::Bypass> processor;
+    sjf::plugin_processor_config::Config::Processor processor;
     std::unique_ptr<sjf::helpers::ParameterFactory::GroupMetadata> groupMetaData{nullptr};
     juce::AudioProcessorValueTreeState params;
     juce::dsp::ProcessSpec processSpec{44100, 32, 2};

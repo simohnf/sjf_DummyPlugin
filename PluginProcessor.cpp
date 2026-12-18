@@ -1,6 +1,4 @@
 #include "PluginProcessor.h"
-#include "PluginEditor.h"
-#include <sjf/widgets/sjf_GenericEditor.h>
 
 
 //==============================================================================
@@ -16,7 +14,6 @@ AudioPluginAudioProcessor::AudioPluginAudioProcessor()
 {
     sjf::helpers::PresetManager::initAPVTS(params.state, params.processor.getParameterTree(), groupMetaData.get());
 
-    // processor.getProcessor().getProcessor().get<0>().attachAPVTS(params);
     sjf::optional_calls::attachAPVTS(processor, params);
     sjf::optional_calls::attachToState(processor, params.state);
 
@@ -121,7 +118,6 @@ void AudioPluginAudioProcessor::changeProgramName (int index, const juce::String
 //==============================================================================
 void AudioPluginAudioProcessor::prepareToPlay (double sampleRate, int samplesPerBlock)
 {
-
     const auto numChannels = juce::jmax(getTotalNumInputChannels(), getTotalNumOutputChannels());
     processSpec = juce::dsp::ProcessSpec{sampleRate, static_cast<uint32>(samplesPerBlock), static_cast<juce::uint32>(numChannels)};
     callPrepare();
@@ -202,8 +198,7 @@ bool AudioPluginAudioProcessor::hasEditor() const
 
 juce::AudioProcessorEditor* AudioPluginAudioProcessor::createEditor()
 {
-    return sjf::plugin_processor_config::Config::getEditor(params, *this, *groupMetaData, &undoManager, processor.getProcessor().getProcessor().get<0>());
-    // return new AudioPluginAudioProcessorEditor (*this);
+    return sjf::plugin_processor_config::Config::getEditor(params, *this, *groupMetaData, &undoManager, processor);
 }
 
 //==============================================================================
@@ -290,7 +285,6 @@ void AudioPluginAudioProcessor::callPrepare()
     processor.prepare(processSpec);
     lastLatency = processor.getLatencySamples();
     setLatencySamples(lastLatency);
-
 }
 
 AudioProcessorParameter * AudioPluginAudioProcessor::getBypassParameter() const
