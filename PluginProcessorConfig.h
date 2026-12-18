@@ -119,40 +119,43 @@ namespace sjf::plugin_processor_config
             using namespace sjf::helpers::processor_sequence;
             using SFC = SubFactoryConfig;
 
+            auto modConfig = NestedConfig{
+                    "Mods", "Modulators",
+                    SFC{"LFO1", "LFO 1"},
+                    SFC{"LFO2", "LFO 2"},
+                    SFC{"LFO3", "LFO 3"},
+                    SFC{"LFO4", "LFO 4"},
+                    SFC{"LFO5", "LFO 5"},
+                };
 
-            auto factory = processor.createParameters   ("FX", "FX",
-                                                                    NestedConfig{
-                                                                        "Mods", "Modulators",
-                                                                        SFC{"LFO1", "LFO 1"},
-                                                                        SFC{"LFO2", "LFO 2"},
-                                                                        SFC{"LFO3", "LFO 3"},
-                                                                        SFC{"LFO4", "LFO 4"},
-                                                                        SFC{"LFO5", "LFO 5"},
-                                                                        },
-                                                                    SFC{"InGain", "Input Gain"},
-                                                                    NestedConfig{
-                                                                        "Chain", "Chain",
-                                                                        SFC{"Sat", "Saturator"},
-                                                                        SFC{"Del", "Delay"},
-                                                                        SFC{"Rev", "Reverb"},
-                                                                        SFC{"Comp", "Compressor"},
-                                                                        SFC{"Filt1", "Filter"},
-                                                                        SFC{"Filt2", "Filter"},
-                                                                        SFC{"Ladd", "Ladder Filter"},
-                                                                        SFC{"Chor", "Chorus"},
-                                                                        SFC{"Flan", "Flanger"},
-                                                                        SFC{"Phas", "Phaser"},
-                                                                        SFC{"Air", "Exciter"},
-                                                                        SFC{"Util", "Utility"},
-                                                                        SFC{"Redux", "Redux"},
-                                                                        SFC{"Spread", "Spread"},
-                                                                        SFC{"Trem", "Tremolo"},
-                                                                        SFC{"Spect", "Spectral Processor"},
-                                                                        SFC{"Gate", "Gate"},
-                                                                    },
-                                                                    SFC{"Limiter", "Limiter"},
-                                                                    SFC{"OutGain", "Output Gain"}
-                                                            );
+            auto effectsConfig = NestedConfig{
+                    "Chain", "Chain",
+                    SFC{"Sat", "Saturator"},
+                    SFC{"Del", "Delay"},
+                    SFC{"Rev", "Reverb"},
+                    SFC{"Comp", "Compressor"},
+                    SFC{"Filt1", "Filter"},
+                    SFC{"Filt2", "Filter"},
+                    SFC{"Ladd", "Ladder Filter"},
+                    SFC{"Chor", "Chorus"},
+                    SFC{"Flan", "Flanger"},
+                    SFC{"Phas", "Phaser"},
+                    SFC{"Air", "Exciter"},
+                    SFC{"Util", "Utility"},
+                    SFC{"Redux", "Redux"},
+                    SFC{"Spread", "Spread"},
+                    SFC{"Trem", "Tremolo"},
+                    SFC{"Spect", "Spectral Processor"},
+                    SFC{"Gate", "Gate"},
+                };
+
+            auto factory = processor.createParameters ("FX", "FX",
+                    modConfig,
+                    SFC{"InGain", "Input Gain"},
+                    effectsConfig,
+                    SFC{"Limiter", "Limiter"},
+                    SFC{"OutGain", "Output Gain"}
+                );
 
             groupMetadata = std::make_unique<sjf::helpers::ParameterFactory::GroupMetadata>( helpers::ParameterFactory::createMetadataTree(*factory));
             layout.add(std::move(factory->getAudioProcessorParameterGroup()));
@@ -201,10 +204,8 @@ namespace sjf::plugin_processor_config
             return false;
 
         // This checks if the input layout matches the output layout
-        #if ! JucePlugin_IsSynth
         if (layouts.getMainOutputChannelSet() != layouts.getMainInputChannelSet())
             return false;
-        #endif
 
         return true;
         #endif
